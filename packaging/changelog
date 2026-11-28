@@ -1,0 +1,5 @@
+htmlscan (0.1.0) unstable; urgency=medium
+
+  * Initial release: headings, links, and missing alt attributes analysis.
+
+ -- DiraHokinga <dirahokinga@example.com>  Sat, 28 Nov 2026 15:00:00 +0300
