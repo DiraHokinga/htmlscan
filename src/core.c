@@ -65,6 +65,19 @@ static void walk_headings(xmlNode *node, int max_level, HtmlResultList *out, int
     }
 }
 
+static void walk_links(xmlNode *node, HtmlResultList *out, int *err) {
+    for (xmlNode *cur = node; cur && !*err; cur = cur->next) {
+        if (cur->type == XML_ELEMENT_NODE && cur->name && strcasecmp((const char *)cur->name, "a") == 0) {
+            xmlChar *href = xmlGetProp(cur, (const xmlChar *)"href");
+            if (href) {
+                if (list_append(out, (const char *)href) != 0) *err = -1;
+                xmlFree(href);
+            }
+        }
+        walk_links(cur->children, out, err);
+    }
+}
+
 int html_extract_headings(const char *html, size_t len, int max_level, HtmlResultList *out) {
     if (!out || max_level < 1 || max_level > 6) return -1;
     html_result_init(out);
@@ -79,10 +92,16 @@ int html_extract_headings(const char *html, size_t len, int max_level, HtmlResul
 }
 
 int html_extract_links(const char *html, size_t len, HtmlResultList *out) {
-    (void)html; (void)len;
     if (!out) return -1;
     html_result_init(out);
-    return 0;
+    htmlDocPtr doc = parse_html(html, len);
+    if (!doc) return -1;
+
+    int err = 0;
+    walk_links(xmlDocGetRootElement(doc), out, &err);
+    xmlFreeDoc(doc);
+    if (err != 0) html_result_free(out);
+    return err;
 }
 
 int html_extract_images_no_alt(const char *html, size_t len, HtmlResultList *out) {
