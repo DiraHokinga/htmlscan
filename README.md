@@ -1,26 +1,20 @@
 # htmlscan
 
-**Вариант №16:** Анализ HTML-страницы (библиотека `libxml2-dev`).
+**Вариант №16:** Анализ HTML-страницы (библиотеки `libxml2-dev`, `libmicrohttpd-dev`).
 
 ## Назначение
-Консольная утилита для структурного и SEO/доступность-анализа HTML-документов:
+Консольная утилита и HTTP-сервис для структурного и SEO/доступность-анализа HTML-документов:
 - `headings` — извлечение иерархии заголовков (`h1`–`h6`) с ограничением глубины;
 - `links` — извлечение всех гиперссылок (`<a href="...">`);
-- `no-alt` — поиск изображений (`<img>`) без атрибута `alt` или с пустым `alt=""`.
+- `no-alt` — поиск изображений (`<img>`) без атрибута `alt` или с пустым `alt=""`;
+- `serve` — запуск встроенного HTTP-сервера (`GET /`, `GET /health`, `POST /run`).
 
 ## Зависимости для сборки
-Список пакетов хранится в файле `build-deps.txt`:
 ```bash
 sudo apt update && xargs -a build-deps.txt sudo apt install -y dpkg-dev lintian cppcheck gcovr
 ```
 
 ## Сборка и тестирование
-Выпускная сборка:
-```bash
-cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release && cmake --build build/release
-```
-
-Отладочная сборка с санитайзерами (ASan, UBSan) и проверкой покрытия (`>= 70%`):
 ```bash
 cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug \
       -DCMAKE_C_FLAGS="--coverage -fsanitize=address,undefined" \
@@ -30,39 +24,28 @@ ctest --test-dir build/debug --output-on-failure
 gcovr --root . --filter src/core --fail-under-line 70 build/debug
 ```
 
-Сборка установочного `.deb`-пакета в каталог `dist/`:
+Сборка `.deb`-пакета в каталог `dist/`:
 ```bash
 ./build_deb.sh
 ```
 
-## Установка и удаление пакета
-Установка пакета с автоматическим разрешением зависимостей:
+## Запуск в режиме HTTP-сервера и в Docker
+Локальный запуск сервера:
 ```bash
-sudo apt install ./dist/htmlscan_0.2.0_amd64.deb
+htmlscan serve --port 8080
+curl -i http://localhost:8080/health
+curl -i -X POST "http://localhost:8080/run?cmd=headings" -d "<h1>Заголовок</h1>"
 ```
 
-Удаление программы с сохранением конфигурации `/etc/htmlscan/htmlscan.conf`:
+Сборка и запуск контейнера через Docker или Docker Compose:
 ```bash
-sudo apt remove htmlscan
+docker build -t htmlscan:0.3.0 .
+docker run --rm -p 8080:8080 htmlscan:0.3.0
+# или
+docker compose up -d
 ```
-
-Полное удаление вместе с конфигурационными файлами:
-```bash
-sudo apt purge htmlscan
-```
-
-## Запуск
-```bash
-htmlscan --help
-htmlscan --version
-htmlscan headings page.html
-htmlscan headings page.html --max-level 3
-htmlscan links page.html
-htmlscan no-alt page.html
-```
-
-Настройка уровня заголовков по умолчанию задается в `/etc/htmlscan/htmlscan.conf` (`max_level=6`).
 
 ## Выполненные работы
 - **ПР 1 (`v0.1.0`):** организован репозиторий с ветками `feature/*` и Pull Request, логика парсинга вынесена в статическую библиотеку `htmlcore`, реализован CLI и сборка `.deb`-пакета с автоматическим определением зависимостей через `dpkg-shlibdeps`.
 - **ПР 2 (`v0.2.0`):** добавлены модульные и интеграционные тесты (`CTest`), статический анализ (`cppcheck`), проверка памяти (`ASan`/`UBSan`) и покрытия (`gcovr >= 70%`), настроен конвейер GitHub Actions (`build -> test -> package -> release`) и защита ветки `main`.
+- **ПР 3 (`v0.3.0`):** реализован HTTP-сервер на `libmicrohttpd` (`serve`), многоступенчатый `Dockerfile` (запуск от непривилегированного пользователя `app`), `compose.yml` и автопубликация образа в Docker Hub по тегу.
