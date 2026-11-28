@@ -1,0 +1,4 @@
+build-essential
+cmake
+pkgconf
+libxml2-dev
