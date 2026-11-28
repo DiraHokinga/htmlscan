@@ -6,7 +6,20 @@ VERSION=$(cat VERSION)
 ARCH=$(dpkg --print-architecture)
 ROOT=build/pkg/${NAME}_${VERSION}_${ARCH}
 
-# Флаги усиления защиты
+# Проверка совпадения версии в VERSION и тега при сборке по тегу v*
+if [ -n "${GITHUB_REF_NAME:-}" ]; then
+    case "$GITHUB_REF_NAME" in
+        v*)
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "$VERSION" != "$TAG_VER" ]; then
+                echo "Error: VERSION ($VERSION) does not match tag ($GITHUB_REF_NAME)" >&2
+                exit 1
+            fi
+            ;;
+    esac
+fi
+
+# Флаги усиления защиты, принятые в Debian и Ubuntu
 export CFLAGS="$(dpkg-buildflags --get CFLAGS)"
 export LDFLAGS="$(dpkg-buildflags --get LDFLAGS)"
 export CPPFLAGS="$(dpkg-buildflags --get CPPFLAGS)"
@@ -30,5 +43,7 @@ sed -e "s/@VERSION@/$VERSION/" -e "s/@ARCH@/$ARCH/" -e "s/@DEPENDS@/$DEPENDS/" \
 install -m 0644 packaging/DEBIAN/conffiles "$ROOT/DEBIAN/conffiles"
 install -m 0644 packaging/copyright "$ROOT/usr/share/doc/$NAME/copyright"
 gzip -9n -c packaging/changelog > "$ROOT/usr/share/doc/$NAME/changelog.gz"
+chmod 0644 "$ROOT/usr/share/doc/$NAME/changelog.gz"
+chmod -R go-w "$ROOT"
 
 dpkg-deb --root-owner-group --build "$ROOT" dist/
