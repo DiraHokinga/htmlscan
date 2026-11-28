@@ -7,14 +7,16 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 find_package(LibXml2 REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(MHD REQUIRED IMPORTED_TARGET libmicrohttpd)
 
 add_library(htmlcore STATIC src/core.c)
 target_include_directories(htmlcore PUBLIC src ${LIBXML2_INCLUDE_DIR})
 target_link_libraries(htmlcore PUBLIC LibXml2::LibXml2)
 
-add_executable(htmlscan src/main.c)
+add_executable(htmlscan src/main.c src/http.c)
 target_compile_definitions(htmlscan PRIVATE APP_VERSION="${PROJECT_VERSION}")
-target_link_libraries(htmlscan PRIVATE htmlcore)
+target_link_libraries(htmlscan PRIVATE htmlcore PkgConfig::MHD)
 
 install(TARGETS htmlscan RUNTIME DESTINATION bin)
 install(FILES packaging/htmlscan.conf DESTINATION /etc/htmlscan)
@@ -35,4 +37,6 @@ if(BUILD_TESTING)
 
     add_test(NAME cli_bad_args COMMAND htmlscan --no-such-option)
     set_tests_properties(cli_bad_args PROPERTIES WILL_FAIL TRUE)
+
+    add_test(NAME http_api COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_http.sh $<TARGET_FILE:htmlscan>)
 endif()
