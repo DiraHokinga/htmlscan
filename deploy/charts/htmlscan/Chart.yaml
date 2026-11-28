@@ -1,0 +1,6 @@
+apiVersion: v2
+name: htmlscan
+description: Helm chart for htmlscan HTML structure analyzer HTTP service
+type: application
+version: 0.4.0
+appVersion: "0.4.0"
