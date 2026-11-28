@@ -18,3 +18,21 @@ target_link_libraries(htmlscan PRIVATE htmlcore)
 
 install(TARGETS htmlscan RUNTIME DESTINATION bin)
 install(FILES packaging/htmlscan.conf DESTINATION /etc/htmlscan)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_core tests/test_core.c)
+    target_link_libraries(test_core PRIVATE htmlcore)
+    add_test(NAME core COMMAND test_core)
+
+    add_test(NAME cli_version COMMAND htmlscan --version)
+    set_tests_properties(cli_version PROPERTIES
+        PASS_REGULAR_EXPRESSION "${PROJECT_VERSION}")
+
+    add_test(NAME cli_headings COMMAND htmlscan headings ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/sample.html)
+    set_tests_properties(cli_headings PROPERTIES
+        PASS_REGULAR_EXPRESSION "\\[H1\\] Main Heading")
+
+    add_test(NAME cli_bad_args COMMAND htmlscan --no-such-option)
+    set_tests_properties(cli_bad_args PROPERTIES WILL_FAIL TRUE)
+endif()

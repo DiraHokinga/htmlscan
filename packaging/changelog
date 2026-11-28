@@ -1,3 +1,9 @@
+htmlscan (0.2.0) unstable; urgency=medium
+
+  * Added unit tests, CLI tests, sanitizers, and GitHub Actions CI/CD pipeline.
+
+ -- DiraHokinga <dirahokinga@example.com>  Sat, 28 Nov 2026 17:00:00 +0300
+
 htmlscan (0.1.0) unstable; urgency=medium
 
   * Initial release: headings, links, and missing alt attributes analysis.
