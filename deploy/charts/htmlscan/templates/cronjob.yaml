@@ -1,0 +1,24 @@
+{{- if .Values.cronjob.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "htmlscan.fullname" . }}-selftest
+  labels:
+    {{- include "htmlscan.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cronjob.schedule | quote }}
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+            - name: selftest
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+              command: ["/bin/sh", "-c"]
+              args:
+                - echo "<h1>Scheduled Check</h1><a href='https://example.org'>Link</a>" > /tmp/check.html && htmlscan headings /tmp/check.html && htmlscan links /tmp/check.html
+{{- end }}

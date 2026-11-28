@@ -1,0 +1,5 @@
+Приложение {{ include "htmlscan.fullname" . }} успешно развернуто!
+
+Для локального доступа к веб-интерфейсу и API выполните:
+  kubectl port-forward svc/{{ include "htmlscan.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://127.0.0
