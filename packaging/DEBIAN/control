@@ -1,0 +1,10 @@
+Package: htmlscan
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: @ARCH@
+Depends: @DEPENDS@
+Maintainer: DiraHokinga <dirahokinga@example.com>
+Description: HTML structure and accessibility analyzer
+ Extracts headings (h1-h6), hyperlinks, and images missing alt attributes
+ using libxml2.
