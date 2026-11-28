@@ -1,18 +1,22 @@
 #include "core.h"
+#include "http.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #ifndef APP_VERSION
-#define APP_VERSION "0.1.0"
+#define APP_VERSION "0.3.0"
 #endif
 
 static void print_help(void) {
-    printf("Usage: htmlscan <command> <file.html> [--max-level N]\n"
+    printf("Usage:\n"
+           "  htmlscan <headings|links|no-alt> <file.html> [--max-level N]\n"
+           "  htmlscan serve [--port N]\n"
            "Commands:\n"
            "  headings   Print heading structure (h1-h6)\n"
            "  links      Print all hyperlinks (<a href>)\n"
            "  no-alt     Print images (<img>) missing alt text\n"
+           "  serve      Start HTTP server (default port 8080 or PORT env)\n"
            "Options:\n"
            "  --help     Show this help message\n"
            "  --version  Show program version\n");
@@ -22,7 +26,7 @@ static int read_config_max_level(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return 6;
     int level = 6;
-    char line[256];
+    char line[128];
     while (fgets(line, sizeof(line), f)) {
         int val = 0;
         if (sscanf(line, "max_level=%d", &val) == 1 && val >= 1 && val <= 6) {
@@ -63,6 +67,30 @@ int main(int argc, char **argv) {
         printf("htmlscan %s\n", APP_VERSION);
         return 0;
     }
+
+    int max_level = read_config_max_level("/etc/htmlscan/htmlscan.conf");
+
+    if (strcmp(argv[1], "serve") == 0) {
+        int port = 8080;
+        const char *env_port = getenv("PORT");
+        if (env_port && env_port[0] != '\0') {
+            port = atoi(env_port);
+        }
+        for (int i = 2; i < argc; i++) {
+            if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
+                port = atoi(argv[++i]);
+            } else {
+                fprintf(stderr, "Error: unknown option '%s' for serve.\n", argv[i]);
+                return 1;
+            }
+        }
+        if (port < 1 || port > 65535) {
+            fprintf(stderr, "Error: invalid port number.\n");
+            return 1;
+        }
+        return html_http_serve((uint16_t)port, max_level);
+    }
+
     if (argc < 3) {
         fprintf(stderr, "Error: command and file path required.\n");
         return 1;
@@ -70,7 +98,6 @@ int main(int argc, char **argv) {
 
     const char *cmd = argv[1];
     const char *filepath = argv[2];
-    int max_level = read_config_max_level("/etc/htmlscan/htmlscan.conf");
 
     for (int i = 3; i < argc; i++) {
         if (strcmp(argv[i], "--max-level") == 0 && i + 1 < argc) {

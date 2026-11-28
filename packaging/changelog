@@ -1,3 +1,9 @@
+htmlscan (0.3.0) unstable; urgency=medium
+
+  * Added HTTP server mode (serve) using libmicrohttpd and Docker packaging.
+
+ -- DiraHokinga <dirahokinga@example.com>  Sat, 28 Nov 2026 19:20:00 +0300
+
 htmlscan (0.2.0) unstable; urgency=medium
 
   * Added unit tests, CLI tests, sanitizers, and GitHub Actions CI/CD pipeline.
