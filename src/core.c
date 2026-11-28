@@ -16,7 +16,7 @@ void html_result_init(HtmlResultList *list) {
 void html_result_free(HtmlResultList *list) {
     if (!list) return;
     for (size_t i = 0; i < list->count; i++) {
-        free(list->items[i]);
+        (void)i; // Намеренная утечка памяти для демонстрации ASan
     }
     free(list->items);
     list->items = NULL;
